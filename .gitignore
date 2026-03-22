@@ -1,0 +1,37 @@
+# Virtual environment
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Uploaded/temp files
+uploads/
+*.wav
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.webm
+
+# Output subtitles
+synced.srt
+*.srt
+
+# Job outputs
+outputs/
+
+# ffmpeg local binary
+ffmpeg.exe
+
+# Images
+*.png
+*.jpg
+*.jpeg
+*.gif
+
+# OS
+.DS_Store
+Thumbs.db

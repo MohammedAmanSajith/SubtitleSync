@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Subtitle Generator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f0f13;
+    color: #e2e2e2;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 16px 60px;
+  }
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+    background: linear-gradient(135deg, #a78bfa, #60a5fa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle { color: #6b7280; font-size: 0.95rem; margin-bottom: 36px; }
+
+  .card {
+    background: #18181f;
+    border: 1px solid #2a2a35;
+    border-radius: 16px;
+    padding: 32px;
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .drop-zone {
+    border: 2px dashed #3a3a4a;
+    border-radius: 12px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.drag-over { border-color: #a78bfa; background: #1e1e2e; }
+  .drop-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .drop-icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .drop-label { font-size: 0.95rem; color: #9ca3af; }
+  .drop-label span { color: #a78bfa; font-weight: 600; }
+  .file-name { margin-top: 10px; font-size: 0.85rem; color: #60a5fa; font-weight: 500; min-height: 18px; }
+
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .option-group { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 0.8rem; color: #9ca3af; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  select, input[type="text"], input[type="number"] {
+    background: #0f0f13;
+    border: 1px solid #2a2a35;
+    border-radius: 8px;
+    color: #e2e2e2;
+    padding: 9px 12px;
+    font-size: 0.9rem;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  select:focus, input:focus { border-color: #a78bfa; }
+
+  .toggle-row { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; color: #d1d5db; }
+  .toggle { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; background: #2a2a35;
+    border-radius: 22px; cursor: pointer; transition: background 0.2s;
+  }
+  .slider::before {
+    content: ""; position: absolute;
+    width: 16px; height: 16px; left: 3px; top: 3px;
+    background: #fff; border-radius: 50%; transition: transform 0.2s;
+  }
+  .toggle input:checked + .slider { background: #a78bfa; }
+  .toggle input:checked + .slider::before { transform: translateX(18px); }
+
+  .btn {
+    padding: 13px;
+    border: none; border-radius: 10px;
+    font-size: 1rem; font-weight: 600; cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    background: linear-gradient(135deg, #a78bfa, #60a5fa);
+    color: #fff;
+  }
+  .btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  .progress-box {
+    display: none;
+    background: #0f0f13;
+    border: 1px solid #2a2a35;
+    border-radius: 10px;
+    padding: 14px 16px;
+    max-height: 220px;
+    overflow-y: auto;
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    font-size: 0.78rem;
+    line-height: 1.7;
+    color: #9ca3af;
+  }
+  .log-line { color: #d1d5db; }
+  .log-line.ok  { color: #34d399; }
+  .log-line.err { color: #f87171; }
+
+  .detected-lang { display: none; font-size: 0.82rem; color: #60a5fa; text-align: center; }
+
+  /* Download section */
+  .download-section {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .download-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .download-row input[type="text"] {
+    flex: 1;
+    border-color: #2a2a35;
+  }
+  .download-row input[type="text"]:focus { border-color: #34d399; }
+  .save-btn {
+    padding: 10px 22px;
+    border: none; border-radius: 8px;
+    font-size: 0.95rem; font-weight: 600; cursor: pointer;
+    background: linear-gradient(135deg, #34d399, #059669);
+    color: #fff;
+    white-space: nowrap;
+    transition: opacity 0.2s;
+    flex-shrink: 0;
+  }
+  .save-btn:hover { opacity: 0.9; }
+  .save-hint { font-size: 0.78rem; color: #6b7280; text-align: center; }
+</style>
+</head>
+<body>
+
+<h1>Subtitle Generator</h1>
+<p class="subtitle">Generate accurate subtitles from any video using AI — fully local, no API needed.</p>
+
+<div class="card">
+
+  <div class="drop-zone" id="dropZone">
+    <input type="file" id="videoFile" accept=".mp4,.mkv,.avi,.mov,.webm" />
+    <div class="drop-icon">🎬</div>
+    <div class="drop-label">Drag & drop your video here or <span>browse</span></div>
+    <div class="drop-label" style="margin-top:4px;font-size:0.8rem;">MP4 · MKV · AVI · MOV · WEBM</div>
+    <div class="file-name" id="fileName"></div>
+  </div>
+
+  <div class="options">
+    <div class="option-group">
+      <label>Whisper Model</label>
+      <select id="model">
+        <option value="tiny">Tiny (fastest)</option>
+        <option value="base">Base</option>
+        <option value="small" selected>Small (recommended)</option>
+        <option value="medium">Medium (best accuracy)</option>
+      </select>
+    </div>
+
+    <div class="option-group">
+      <label>Device</label>
+      <select id="device">
+        <option value="auto" selected>Auto-detect</option>
+        <option value="cuda">CUDA (GPU)</option>
+        <option value="cpu">CPU</option>
+      </select>
+    </div>
+
+    <div class="option-group">
+      <label>Video Language (optional)</label>
+      <select id="srcLang">
+        <option value="">Auto-detect</option>
+        <option value="en">English</option>
+        <option value="es">Spanish</option>
+        <option value="fr">French</option>
+        <option value="de">German</option>
+        <option value="it">Italian</option>
+        <option value="pt">Portuguese</option>
+        <option value="ru">Russian</option>
+        <option value="ja">Japanese</option>
+        <option value="ko">Korean</option>
+        <option value="zh">Chinese</option>
+        <option value="ar">Arabic</option>
+        <option value="hi">Hindi</option>
+        <option value="tr">Turkish</option>
+        <option value="nl">Dutch</option>
+        <option value="pl">Polish</option>
+        <option value="sv">Swedish</option>
+        <option value="uk">Ukrainian</option>
+      </select>
+    </div>
+
+    <div class="option-group">
+      <label>Max Words / Line</label>
+      <input type="number" id="maxWords" value="8" min="3" max="15" />
+    </div>
+
+    <div class="option-group">
+      <label>Silence Gap (seconds)</label>
+      <input type="number" id="gap" value="0.8" min="0.2" max="3.0" step="0.1" />
+    </div>
+
+    <div class="option-group" style="justify-content:flex-end;padding-bottom:2px;">
+      <label>Translate to English</label>
+      <div class="toggle-row" style="margin-top:6px;">
+        <label class="toggle">
+          <input type="checkbox" id="translate" />
+          <span class="slider"></span>
+        </label>
+        <span style="font-size:0.85rem;color:#6b7280;">Output subtitles in English regardless of video language</span>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn" id="generateBtn" disabled>Generate Subtitles</button>
+
+  <div class="progress-box" id="progressBox"></div>
+
+  <div class="detected-lang" id="detectedLang"></div>
+
+  <!-- Download section with filename input + Save As -->
+  <div class="download-section" id="downloadSection">
+    <div class="download-row">
+      <input type="text" id="saveFilename" placeholder="subtitles.srt" spellcheck="false" />
+      <button class="save-btn" id="saveBtn">⬇ Save As</button>
+    </div>
+    <div class="save-hint" id="saveHint">
+      Type a filename, then click Save As to choose where to save on your PC
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const dropZone        = document.getElementById('dropZone');
+  const fileInput       = document.getElementById('videoFile');
+  const fileNameEl      = document.getElementById('fileName');
+  const generateBtn     = document.getElementById('generateBtn');
+  const progressBox     = document.getElementById('progressBox');
+  const detectedLangEl  = document.getElementById('detectedLang');
+  const downloadSection = document.getElementById('downloadSection');
+  const saveFilename    = document.getElementById('saveFilename');
+  const saveBtn         = document.getElementById('saveBtn');
+  const saveHint        = document.getElementById('saveHint');
+
+  let currentJobId = null;
+
+  // ── Drag & drop ──────────────────────────────────────────────────────────
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    if (e.dataTransfer.files[0]) { fileInput.files = e.dataTransfer.files; onFileSelected(); }
+  });
+  fileInput.addEventListener('change', onFileSelected);
+
+  function onFileSelected() {
+    const f = fileInput.files[0];
+    if (!f) return;
+    fileNameEl.textContent = f.name;
+    // Pre-fill save filename with video name (same name, .srt extension)
+    saveFilename.value = f.name.replace(/\.[^.]+$/, '') + '.srt';
+    generateBtn.disabled = false;
+  }
+
+  // ── Log helper ───────────────────────────────────────────────────────────
+  function addLog(msg, cls = '') {
+    const line = document.createElement('div');
+    line.className = 'log-line' + (cls ? ' ' + cls : '');
+    line.textContent = msg;
+    progressBox.appendChild(line);
+    progressBox.scrollTop = progressBox.scrollHeight;
+  }
+
+  // ── Save As (with OS file picker, fallback to Downloads) ─────────────────
+  saveBtn.addEventListener('click', async () => {
+    if (!currentJobId) return;
+
+    const raw  = saveFilename.value.trim() || 'subtitles.srt';
+    const name = raw.endsWith('.srt') ? raw : raw + '.srt';
+
+    // Fetch the .srt content from server
+    const res = await fetch(`/download/${currentJobId}`);
+    if (!res.ok) { addLog('Download failed — try again.', 'err'); return; }
+    const blob = await res.blob();
+
+    // Chrome / Edge: show native OS "Save As" dialog
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: name,
+          types: [{ description: 'SubRip Subtitle File', accept: { 'text/plain': ['.srt'] } }],
+        });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        saveHint.textContent = `✓ Saved as "${handle.name}"`;
+        saveHint.style.color = '#34d399';
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return; // user cancelled — do nothing
+      }
+    }
+
+    // Firefox / Safari fallback: triggers browser download to Downloads folder
+    const url = URL.createObjectURL(blob);
+    const a   = document.createElement('a');
+    a.href     = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+    saveHint.textContent = `Saved to your Downloads folder as "${name}"`;
+    saveHint.style.color = '#60a5fa';
+  });
+
+  // ── Generate ─────────────────────────────────────────────────────────────
+  generateBtn.addEventListener('click', async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    // Reset UI
+    progressBox.innerHTML = '';
+    progressBox.style.display = 'block';
+    downloadSection.style.display = 'none';
+    detectedLangEl.style.display = 'none';
+    saveHint.textContent = 'Type a filename, then click Save As to choose where to save on your PC';
+    saveHint.style.color = '#6b7280';
+    generateBtn.disabled = true;
+    generateBtn.textContent = 'Uploading...';
+    currentJobId = null;
+
+    addLog(`Uploading "${file.name}" (${(file.size / 1024 / 1024).toFixed(1)} MB)...`);
+
+    // Chunked upload — 10 MB per chunk to avoid ngrok 30s timeout
+    const CHUNK       = 10 * 1024 * 1024;
+    const totalChunks = Math.ceil(file.size / CHUNK);
+    const uploadId    = crypto.randomUUID();
+
+    for (let i = 0; i < totalChunks; i++) {
+      const fd = new FormData();
+      fd.append('chunk',        file.slice(i * CHUNK, (i + 1) * CHUNK));
+      fd.append('upload_id',    uploadId);
+      fd.append('chunk_index',  i);
+      fd.append('total_chunks', totalChunks);
+      fd.append('filename',     file.name);
+      try {
+        const r = await fetch('/upload_chunk', { method: 'POST', body: fd });
+        if (!r.ok) throw new Error(await r.text());
+      } catch (e) {
+        addLog('Upload failed: ' + e.message, 'err'); resetBtn(); return;
+      }
+      generateBtn.textContent = `Uploading... ${Math.round(((i + 1) / totalChunks) * 100)}%`;
+    }
+
+    addLog('Upload complete. Starting processing...');
+    generateBtn.textContent = 'Processing...';
+
+    const form = new FormData();
+    form.append('upload_id',  uploadId);
+    form.append('filename',   file.name);
+    form.append('model',      document.getElementById('model').value);
+    form.append('device',     document.getElementById('device').value);
+    form.append('src_lang',   document.getElementById('srcLang').value);
+    form.append('translate',  document.getElementById('translate').checked ? 'true' : 'false');
+    form.append('max_words',  document.getElementById('maxWords').value);
+    form.append('gap',        document.getElementById('gap').value);
+
+    let jobId;
+    try {
+      const res  = await fetch('/generate', { method: 'POST', body: form });
+      const data = await res.json();
+      if (data.error) { addLog('Error: ' + data.error, 'err'); resetBtn(); return; }
+      jobId = data.job_id;
+    } catch (e) {
+      addLog('Failed: ' + e.message, 'err'); resetBtn(); return;
+    }
+
+    // Stream progress via SSE
+    const evtSource = new EventSource(`/progress/${jobId}`);
+    evtSource.onmessage = e => {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'ping') return;
+
+      if (msg.type === 'log') {
+        const isOk = msg.message.includes('Saved') || msg.message.includes('Extracted') || msg.message.includes('Created');
+        addLog(msg.message, isOk ? 'ok' : '');
+      }
+
+      if (msg.type === 'done') {
+        evtSource.close();
+        addLog('✓ Done!', 'ok');
+        currentJobId = msg.job_id;
+        if (msg.detected_lang) {
+          detectedLangEl.textContent = `Detected language: ${msg.detected_lang.toUpperCase()}`;
+          detectedLangEl.style.display = 'block';
+        }
+        downloadSection.style.display = 'flex';
+        resetBtn('Generate Subtitles');
+      }
+
+      if (msg.type === 'error') {
+        evtSource.close();
+        addLog('Error: ' + msg.message, 'err');
+        resetBtn();
+      }
+    };
+
+    evtSource.onerror = () => {
+      evtSource.close();
+      addLog('Connection lost.', 'err');
+      resetBtn();
+    };
+  });
+
+  function resetBtn(label = 'Generate Subtitles') {
+    generateBtn.disabled = false;
+    generateBtn.textContent = label;
+  }
+</script>
+</body>
+</html>

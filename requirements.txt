@@ -1,0 +1,22 @@
+# ── Step 1: Install PyTorch with CUDA FIRST ───────────────────────────────
+#
+#   CUDA 12.1  (RTX 30xx / 40xx — most common):
+#   pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+#
+#   CUDA 11.8  (older GPUs):
+#   pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+#
+#   CPU only:
+#   pip install torch torchvision torchaudio
+#
+# ── Step 2: Install WhisperX ──────────────────────────────────────────────
+#
+#   pip install git+https://github.com/m-bain/whisperX.git
+#
+# ── Step 3: Install the rest ──────────────────────────────────────────────
+#
+#   pip install -r requirements.txt
+
+pysrt
+rapidfuzz
+faster-whisper
